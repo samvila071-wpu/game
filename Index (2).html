@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TABLE TENNIS</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --player: #00ff88;
+    --cpu: #ff3366;
+    --glow-player: 0 0 20px #00ff88, 0 0 40px #00ff8866;
+    --glow-cpu: 0 0 20px #ff3366, 0 0 40px #ff336666;
+  }
+
+  body {
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Orbitron', monospace;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 50%, #0d1f0d 0%, #0a0a0f 70%);
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+  }
+
+  .score-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .score-label { font-size: 10px; letter-spacing: 0.3em; opacity: 0.6; }
+  .score-label.player { color: var(--player); }
+  .score-label.cpu { color: var(--cpu); }
+
+  .score-num { font-size: 48px; font-weight: 900; line-height: 1; }
+  .score-num.player { color: var(--player); text-shadow: var(--glow-player); }
+  .score-num.cpu { color: var(--cpu); text-shadow: var(--glow-cpu); }
+
+  .title-center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .title { font-size: 13px; letter-spacing: 0.5em; opacity: 0.4; text-transform: uppercase; }
+  .meta-info { font-size: 9px; letter-spacing: 0.25em; font-family: 'Share Tech Mono', monospace; color: #ffffff33; }
+
+  canvas {
+    display: block;
+    border: 1px solid #1a2a1a;
+    border-radius: 4px;
+    box-shadow: 0 0 60px #00ff8811, 0 0 120px #00ff8808, inset 0 0 80px #00000066;
+  }
+
+  .message {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: #ffffff44;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0a0a0fdd;
+    border-radius: 4px;
+    gap: 0;
+    z-index: 10;
+  }
+
+  .overlay-title {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .overlay-sub {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: #ffffff55;
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 28px;
+  }
+
+  .config-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 340px;
+  }
+
+  .config-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .config-label {
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    color: #ffffff55;
+    text-transform: uppercase;
+  }
+
+  .diff-group { display: flex; gap: 8px; }
+
+  .diff-btn {
+    padding: 8px 18px;
+    background: transparent;
+    border: 1px solid #ffffff22;
+    color: #ffffff44;
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .diff-btn:hover { border-color: #ffffff55; color: #ffffff88; }
+  .diff-btn.active-easy   { border-color: #00ff88; color: #00ff88; box-shadow: 0 0 12px #00ff8833; background: #00ff8811; }
+  .diff-btn.active-medium { border-color: #ffcc00; color: #ffcc00; box-shadow: 0 0 12px #ffcc0033; background: #ffcc0011; }
+  .diff-btn.active-hard   { border-color: #ff3366; color: #ff3366; box-shadow: 0 0 12px #ff336633; background: #ff336611; }
+
+  .points-group { display: flex; align-items: center; }
+
+  .points-btn {
+    width: 36px; height: 36px;
+    background: transparent;
+    border: 1px solid #ffffff22;
+    color: #ffffff66;
+    font-family: 'Orbitron', monospace;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .points-btn:hover { border-color: #ffffff55; color: #fff; }
+  .points-btn:first-child { border-radius: 2px 0 0 2px; }
+  .points-btn:last-child  { border-radius: 0 2px 2px 0; }
+
+  .points-val {
+    width: 54px; height: 36px;
+    border-top: 1px solid #ffffff22;
+    border-bottom: 1px solid #ffffff22;
+    border-left: none; border-right: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #fff; letter-spacing: 0.1em;
+  }
+
+  .start-btn {
+    margin-top: 8px;
+    padding: 13px 40px;
+    background: transparent;
+    border: 1px solid var(--player);
+    color: var(--player);
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .start-btn:hover { background: var(--player); color: #000; box-shadow: var(--glow-player); }
+
+  .canvas-wrap { position: relative; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div class="score-block">
+      <span class="score-label cpu">CPU</span>
+      <span class="score-num cpu" id="cpuScore">0</span>
+    </div>
+    <div class="title-center">
+      <span class="title">Table&nbsp;Tennis</span>
+      <span class="meta-info" id="metaInfo">FIRST TO 7 &nbsp;·&nbsp; MEDIUM</span>
+    </div>
+    <div class="score-block">
+      <span class="score-label player">YOU</span>
+      <span class="score-num player" id="playerScore">0</span>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="c" width="700" height="480"></canvas>
+
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlayTitle" style="color: var(--player)">TABLE TENNIS</div>
+      <div class="overlay-sub" id="overlaySub">CONFIGURE YOUR MATCH</div>
+
+      <!-- Setup panel -->
+      <div class="config-panel" id="configPanel">
+        <div class="config-row">
+          <span class="config-label">Difficulty</span>
+          <div class="diff-group">
+            <button class="diff-btn" id="btn-easy"   onclick="setDiff('easy')">Easy</button>
+            <button class="diff-btn active-medium" id="btn-medium" onclick="setDiff('medium')">Medium</button>
+            <button class="diff-btn" id="btn-hard"   onclick="setDiff('hard')">Hard</button>
+          </div>
+        </div>
+        <div class="config-row">
+          <span class="config-label">Points to Win</span>
+          <div class="points-group">
+            <button class="points-btn" onclick="changePoints(-1)">−</button>
+            <div class="points-val" id="pointsVal">7</div>
+            <button class="points-btn" onclick="changePoints(1)">+</button>
+          </div>
+        </div>
+        <button class="start-btn" id="startBtn" onclick="startGame()">START GAME</button>
+      </div>
+
+      <!-- Game over panel -->
+      <div id="gameOverPanel" style="display:none; flex-direction:column; align-items:center; gap:20px;">
+        <div class="config-row">
+          <span class="config-label" style="color:#ffffff33">PLAY AGAIN?</span>
+          <div class="diff-group">
+            <button class="diff-btn" id="r-easy"   onclick="setDiff('easy')">Easy</button>
+            <button class="diff-btn" id="r-medium" onclick="setDiff('medium')">Medium</button>
+            <button class="diff-btn" id="r-hard"   onclick="setDiff('hard')">Hard</button>
+          </div>
+        </div>
+        <div class="config-row">
+          <span class="config-label">Points to Win</span>
+          <div class="points-group">
+            <button class="points-btn" onclick="changePoints(-1)">−</button>
+            <div class="points-val" id="pointsVal2">7</div>
+            <button class="points-btn" onclick="changePoints(1)">+</button>
+          </div>
+        </div>
+        <button class="start-btn" onclick="startGame()">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="message">ARROW KEYS TO MOVE &nbsp;·&nbsp; FIRST TO <span id="msgPoints">7</span> WINS</div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const BALL_R = 8, PAD_W = 12;
+
+const DIFFICULTIES = {
+  easy:   { padH: 110, cpuSpeed: 2.6, cpuReact: 0.015, playerSpeed: 7,   label: 'EASY'   },
+  medium: { padH: 72,  cpuSpeed: 4.2, cpuReact: 0.04,  playerSpeed: 6,   label: 'MEDIUM' },
+  hard:   { padH: 50,  cpuSpeed: 5.8, cpuReact: 0.07,  playerSpeed: 5.5, label: 'HARD'   },
+};
+
+let difficulty = 'medium';
+let winScore = 7;
+let state = 'idle';
+let keys = {};
+let player, cpu, ball, playerScore, cpuScore;
+
+function setDiff(d) {
+  difficulty = d;
+  ['easy','medium','hard'].forEach(x => {
+    ['btn-','r-'].forEach(pfx => {
+      const b = document.getElementById(pfx + x);
+      if (b) b.className = 'diff-btn' + (x === d ? ' active-' + x : '');
+    });
+  });
+}
+
+function changePoints(delta) {
+  winScore = Math.max(1, Math.min(21, winScore + delta));
+  document.getElementById('pointsVal').textContent  = winScore;
+  document.getElementById('pointsVal2').textContent = winScore;
+  document.getElementById('msgPoints').textContent  = winScore;
+}
+
+function init() {
+  const cfg = DIFFICULTIES[difficulty];
+  player = { x: W - 30, y: H/2 - cfg.padH/2, w: PAD_W, h: cfg.padH };
+  cpu    = { x: 18,     y: H/2 - cfg.padH/2, w: PAD_W, h: cfg.padH };
+  playerScore = 0; cpuScore = 0;
+  resetBall(-1);
+  updateScoreDisplay();
+  document.getElementById('metaInfo').textContent = `FIRST TO ${winScore}  ·  ${cfg.label}`;
+  document.getElementById('msgPoints').textContent = winScore;
+}
+
+function resetBall(dir) {
+  const angle = Math.random() * 0.6 - 0.3;
+  const speed = 5.5;
+  ball = {
+    x: W/2, y: H/2,
+    vx: Math.cos(angle) * speed * dir,
+    vy: Math.sin(angle) * speed,
+    trail: []
+  };
+}
+
+function updateScoreDisplay() {
+  document.getElementById('playerScore').textContent = playerScore;
+  document.getElementById('cpuScore').textContent    = cpuScore;
+}
+
+function startGame() {
+  init();
+  state = 'playing';
+  document.getElementById('overlay').style.display = 'none';
+}
+
+function update() {
+  if (state !== 'playing') return;
+  const cfg = DIFFICULTIES[difficulty];
+
+  if (keys['ArrowUp'])   player.y -= cfg.playerSpeed;
+  if (keys['ArrowDown']) player.y += cfg.playerSpeed;
+  player.y = Math.max(0, Math.min(H - player.h, player.y));
+
+  const cpuCenter = cpu.y + cpu.h / 2;
+  const diff = ball.y - cpuCenter;
+  const spd = cfg.cpuSpeed + Math.min(Math.abs(diff) * cfg.cpuReact, 1.5);
+  if (Math.abs(diff) > 4) cpu.y += Math.sign(diff) * spd;
+  cpu.y = Math.max(0, Math.min(H - cpu.h, cpu.y));
+
+  ball.trail.push({ x: ball.x, y: ball.y });
+  if (ball.trail.length > 8) ball.trail.shift();
+
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  if (ball.y - BALL_R < 0) { ball.y = BALL_R; ball.vy *= -1; }
+  if (ball.y + BALL_R > H) { ball.y = H - BALL_R; ball.vy *= -1; }
+
+  // Player paddle (right)
+  if (ball.vx > 0 &&
+      ball.x + BALL_R >= player.x &&
+      ball.x - BALL_R <= player.x + PAD_W &&
+      ball.y >= player.y && ball.y <= player.y + player.h) {
+    ball.x = player.x - BALL_R;
+    const rel = (ball.y - (player.y + player.h/2)) / (player.h/2);
+    const ang = rel * 0.9;
+    const s = Math.min(Math.hypot(ball.vx, ball.vy) * 1.05, 14);
+    ball.vx = -Math.cos(ang) * s;
+    ball.vy =  Math.sin(ang) * s;
+  }
+
+  // CPU paddle (left)
+  if (ball.vx < 0 &&
+      ball.x - BALL_R <= cpu.x + PAD_W &&
+      ball.x + BALL_R >= cpu.x &&
+      ball.y >= cpu.y && ball.y <= cpu.y + cpu.h) {
+    ball.x = cpu.x + PAD_W + BALL_R;
+    const rel = (ball.y - (cpu.y + cpu.h/2)) / (cpu.h/2);
+    const ang = rel * 0.9;
+    const s = Math.min(Math.hypot(ball.vx, ball.vy) * 1.05, 14);
+    ball.vx =  Math.cos(ang) * s;
+    ball.vy =  Math.sin(ang) * s;
+  }
+
+  if (ball.x > W + 20) {
+    cpuScore++; updateScoreDisplay();
+    if (cpuScore >= winScore) { gameOver('CPU'); return; }
+    resetBall(-1);
+  }
+  if (ball.x < -20) {
+    playerScore++; updateScoreDisplay();
+    if (playerScore >= winScore) { gameOver('YOU'); return; }
+    resetBall(1);
+  }
+}
+
+function gameOver(winner) {
+  state = 'over';
+  document.getElementById('overlayTitle').textContent = winner === 'YOU' ? 'YOU WIN!' : 'CPU WINS';
+  document.getElementById('overlayTitle').style.color = winner === 'YOU' ? 'var(--player)' : 'var(--cpu)';
+  document.getElementById('overlaySub').textContent   = `SCORE  CPU ${cpuScore} — YOU ${playerScore}`;
+  document.getElementById('configPanel').style.display   = 'none';
+  document.getElementById('gameOverPanel').style.display = 'flex';
+  setDiff(difficulty);
+  document.getElementById('pointsVal2').textContent = winScore;
+  document.getElementById('overlay').style.display  = 'flex';
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  // Center line
+  ctx.setLineDash([8, 12]);
+  ctx.strokeStyle = '#1e3a1e';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Trail
+  for (let i = 0; i < ball.trail.length; i++) {
+    const t = ball.trail[i];
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, BALL_R * (i / ball.trail.length) * 0.8, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,251,230,${(i / ball.trail.length) * 0.35})`;
+    ctx.fill();
+  }
+
+  // Ball glow + ball
+  const bg = ctx.createRadialGradient(ball.x, ball.y, 0, ball.x, ball.y, BALL_R * 3);
+  bg.addColorStop(0, 'rgba(255,251,230,0.3)'); bg.addColorStop(1, 'rgba(255,251,230,0)');
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R * 3, 0, Math.PI*2);
+  ctx.fillStyle = bg; ctx.fill();
+
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI*2);
+  ctx.fillStyle = '#fffbe6'; ctx.shadowColor = '#fffbe6'; ctx.shadowBlur = 18;
+  ctx.fill(); ctx.shadowBlur = 0;
+
+  drawPaddle(player, '#00ff88', '#003322');
+  drawPaddle(cpu,    '#ff3366', '#330011');
+
+  // Difficulty label
+  const badgeColors = { easy: '#00ff8866', medium: '#ffcc0066', hard: '#ff336666' };
+  ctx.font = 'bold 9px "Orbitron", monospace';
+  ctx.fillStyle = badgeColors[difficulty];
+  ctx.textAlign = 'center';
+  ctx.fillText(DIFFICULTIES[difficulty].label, W/2, H - 10);
+}
+
+function drawPaddle(p, color, dark) {
+  const g = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y + p.h);
+  g.addColorStop(0, color + '44'); g.addColorStop(1, color + '00');
+  ctx.fillStyle = g;
+  ctx.fillRect(p.x - 6, p.y - 4, p.w + 12, p.h + 8);
+
+  ctx.save();
+  ctx.shadowColor = color; ctx.shadowBlur = 20;
+  const grad = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+  grad.addColorStop(0, color); grad.addColorStop(1, dark);
+  ctx.fillStyle = grad;
+  roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = color + '88';
+  ctx.fillRect(p.x + 1, p.y + 6, 2, p.h - 12);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown'].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+setDiff('medium');
+init();
+loop();
+</script>
+</body>
+</html>
